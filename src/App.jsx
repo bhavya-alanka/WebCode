@@ -117,12 +117,12 @@ export default function App() {
   );
 
   const loadUserWorkspace = useCallback(async (authenticatedUser) => {
-    setUser(authenticatedUser);
-    setMonthlyBudget(authenticatedUser.monthlyBudget || DEFAULT_BUDGET);
     setIsDataLoading(true);
     try {
       const items = await fetchExpenses();
       setExpenses(items);
+      setMonthlyBudget(authenticatedUser.monthlyBudget || DEFAULT_BUDGET);
+      setUser(authenticatedUser);
     } finally {
       setIsDataLoading(false);
     }

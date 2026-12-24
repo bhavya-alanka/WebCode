@@ -34,7 +34,7 @@ export function createAuthRouter({ db, jwtSecret, requireAuth, authLimiter }) {
     const createdAt = Date.now();
 
     insertUser.run(userId, name, email, passwordHash, DEFAULT_MONTHLY_BUDGET, createdAt);
-    issueSessionCookie(res, userId, jwtSecret);
+    issueSessionCookie(req, res, userId, jwtSecret);
 
     return res.status(201).json({
       user: {
@@ -58,7 +58,7 @@ export function createAuthRouter({ db, jwtSecret, requireAuth, authLimiter }) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    issueSessionCookie(res, user.id, jwtSecret);
+    issueSessionCookie(req, res, user.id, jwtSecret);
 
     return res.status(200).json({
       user: {
@@ -71,7 +71,7 @@ export function createAuthRouter({ db, jwtSecret, requireAuth, authLimiter }) {
   });
 
   router.post('/logout', (req, res) => {
-    clearSessionCookie(res);
+    clearSessionCookie(req, res);
     return res.status(200).json({ ok: true });
   });
 

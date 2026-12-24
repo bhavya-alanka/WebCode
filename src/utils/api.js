@@ -7,14 +7,22 @@ export class ApiError extends Error {
 }
 
 async function request(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new ApiError(
+      'Unable to reach the server. Start the app with "npm run dev" or "npm start".',
+      0
+    );
+  }
 
   let data = null;
   try {
@@ -24,7 +32,18 @@ async function request(url, options = {}) {
   }
 
   if (!response.ok) {
-    const message = data?.error || `Request failed with status ${response.status}.`;
+    let message = data?.error;
+    if (!message) {
+      if (response.status >= 500) {
+        message =
+          'Backend server is unreachable. Start both frontend and backend using "npm run dev" or "npm start".';
+      } else if (response.status === 404) {
+        message =
+          'Backend API endpoint not found. Ensure the Express server is running via "npm run dev" or "npm start".';
+      } else {
+        message = `Request failed with status ${response.status}.`;
+      }
+    }
     throw new ApiError(message, response.status);
   }
 

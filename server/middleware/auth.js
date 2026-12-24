@@ -1,29 +1,31 @@
 import jwt from 'jsonwebtoken';
 import { JWT_COOKIE_MAX_AGE_MS, JWT_COOKIE_NAME, JWT_EXPIRES_IN } from '../config.js';
 
-export function getCookieOptions() {
+export function getCookieOptions(req) {
+  const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
   return {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     path: '/',
     maxAge: JWT_COOKIE_MAX_AGE_MS,
   };
 }
 
-export function issueSessionCookie(res, userId, jwtSecret) {
+export function issueSessionCookie(req, res, userId, jwtSecret) {
   const token = jwt.sign({ sub: userId }, jwtSecret, {
     algorithm: 'HS256',
     expiresIn: JWT_EXPIRES_IN,
   });
-  res.cookie(JWT_COOKIE_NAME, token, getCookieOptions());
+  res.cookie(JWT_COOKIE_NAME, token, getCookieOptions(req));
 }
 
-export function clearSessionCookie(res) {
+export function clearSessionCookie(req, res) {
+  const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
   res.clearCookie(JWT_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     path: '/',
   });
 }
@@ -47,14 +49,14 @@ export function createAuthMiddleware(db, jwtSecret) {
 
       const user = findUserById.get(payload.sub);
       if (!user) {
-        clearSessionCookie(res);
+        clearSessionCookie(req, res);
         return res.status(401).json({ error: 'Session expired. Please log in again.' });
       }
 
       req.user = user;
       return next();
     } catch {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       return res.status(401).json({ error: 'Session expired. Please log in again.' });
     }
   };

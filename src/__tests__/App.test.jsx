@@ -165,9 +165,14 @@ describe('Student Expense Tracker Multi-User App', () => {
     expect(within(getSummaryCard('Monthly Budget')).getByText('₹12,000')).toBeInTheDocument();
     expect(screen.getByText('Aarav')).toBeInTheDocument();
 
-    // Sign out returns to AuthScreen
+    // Sign out returns to AuthScreen, then sign back in
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/email address/i), 'aarav@college.edu');
+    await user.type(screen.getByLabelText(/^password/i), 'Password123');
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    expect(await screen.findByText('No expenses recorded yet')).toBeInTheDocument();
   });
 
   it('validates ExpenseForm fields and rejects empty, zero, or negative amounts', async () => {
