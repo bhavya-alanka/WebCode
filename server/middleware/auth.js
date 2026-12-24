@@ -30,24 +30,27 @@ export function clearSessionCookie(req, res) {
   });
 }
 
-export function createAuthMiddleware(db, jwtSecret) {
-  const findUserById = db.prepare(
-    'SELECT id, name, email, monthly_budget AS monthlyBudget FROM users WHERE id = ?'
-  );
-
-  return function requireAuth(req, res, next) {
+export function createAuthMiddleware(store, jwtSecret) {
+  return async function requireAuth(req, res, next) {
     const token = req.cookies?.[JWT_COOKIE_NAME];
     if (!token || typeof token !== 'string') {
       return res.status(401).json({ error: 'Authentication required.' });
     }
 
+    let payload;
     try {
-      const payload = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
-      if (!payload || typeof payload.sub !== 'string') {
-        return res.status(401).json({ error: 'Invalid session.' });
-      }
+      payload = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
+    } catch {
+      clearSessionCookie(req, res);
+      return res.status(401).json({ error: 'Session expired. Please log in again.' });
+    }
 
-      const user = findUserById.get(payload.sub);
+    if (!payload || typeof payload.sub !== 'string') {
+      return res.status(401).json({ error: 'Invalid session.' });
+    }
+
+    try {
+      const user = await store.findUserById(payload.sub);
       if (!user) {
         clearSessionCookie(req, res);
         return res.status(401).json({ error: 'Session expired. Please log in again.' });
@@ -55,9 +58,8 @@ export function createAuthMiddleware(db, jwtSecret) {
 
       req.user = user;
       return next();
-    } catch {
-      clearSessionCookie(req, res);
-      return res.status(401).json({ error: 'Session expired. Please log in again.' });
+    } catch (error) {
+      return next(error);
     }
   };
 }

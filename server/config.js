@@ -14,9 +14,29 @@ export const JWT_EXPIRES_IN = '7d';
 export const JWT_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const DEFAULT_MONTHLY_BUDGET = 12000;
 
+export function getDatabaseUrl() {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    ''
+  ).trim();
+}
+
 export function getJwtSecret() {
   if (process.env.JWT_SECRET && process.env.JWT_SECRET.trim().length >= 32) {
     return process.env.JWT_SECRET.trim();
+  }
+
+  const databaseUrl = getDatabaseUrl();
+  if (process.env.VERCEL || databaseUrl) {
+    if (databaseUrl) {
+      return crypto
+        .createHmac('sha256', 'scholarspend-jwt-key-v1')
+        .update(databaseUrl)
+        .digest('hex');
+    }
+    throw new Error('JWT_SECRET environment variable must be set.');
   }
 
   fs.mkdirSync(DATA_DIR, { recursive: true });

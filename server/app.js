@@ -8,18 +8,23 @@ import rateLimit from 'express-rate-limit';
 import { createAuthMiddleware } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createExpensesRouter } from './routes/expenses.js';
+import { createSqliteStore } from './stores/sqliteStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
 
 export function createApp({
+  store,
   db,
   jwtSecret,
   enableRateLimit = true,
   serveStatic = false,
+  storageMode = 'sqlite',
 }) {
+  const resolvedStore = store || createSqliteStore(db);
   const app = express();
 
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(
     helmet({
@@ -76,12 +81,12 @@ export function createApp({
   }
 
   app.get('/api/health', (req, res) => {
-    res.status(200).json({ ok: true });
+    res.status(200).json({ ok: true, storage: storageMode });
   });
 
-  const requireAuth = createAuthMiddleware(db, jwtSecret);
-  app.use('/api/auth', createAuthRouter({ db, jwtSecret, requireAuth, authLimiter }));
-  app.use('/api', createExpensesRouter({ db, requireAuth }));
+  const requireAuth = createAuthMiddleware(resolvedStore, jwtSecret);
+  app.use('/api/auth', createAuthRouter({ store: resolvedStore, jwtSecret, requireAuth, authLimiter }));
+  app.use('/api', createExpensesRouter({ store: resolvedStore, requireAuth }));
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

@@ -97,11 +97,18 @@ npm start
 
 The Express server will serve both the API and the built frontend on `http://localhost:5000` (or `PORT` if configured).
 
-### Environment Variables (Optional)
+### Environment Variables (Optional locally; `DATABASE_URL` required on Vercel)
 
-- `PORT` — Server port (defaults to `5000`)
-- `JWT_SECRET` — Signing secret (minimum 32 characters; if omitted, a random secret is generated and persisted in `server/data/.jwt-secret`)
-- `NODE_ENV` — Set to `production` when deploying over HTTPS so session cookies include the `Secure` flag
+- `DATABASE_URL` (or `POSTGRES_URL`) — PostgreSQL connection string (Neon / Vercel Postgres). When unset locally, the server automatically uses SQLite (`server/data/expenses.db`).
+- `JWT_SECRET` — Signing secret (minimum 32 characters). Recommended for production; if omitted locally, a random secret is generated in `server/data/.jwt-secret`.
+- `PORT` — Server port (defaults to `5000`).
+
+### Deploying to Vercel with Neon / Vercel Postgres
+
+1. Import this repository in Vercel (uses [vercel.json](vercel.json) and [api/index.js](api/index.js)).
+2. Add a **Neon** or **Vercel Postgres** database in your Vercel project (**Storage** tab or Marketplace) so `DATABASE_URL` / `POSTGRES_URL` is set.
+3. Add `JWT_SECRET` (any random string >= 32 chars) under **Settings → Environment Variables**.
+4. Redeploy — the `users` and `expenses` tables are created automatically on the first request.
 
 ---
 
