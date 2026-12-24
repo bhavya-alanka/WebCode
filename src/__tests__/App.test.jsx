@@ -378,4 +378,58 @@ describe('Student Expense Tracker Multi-User App', () => {
     expect(screen.getByRole('heading', { name: 'Spending Analytics' })).toBeInTheDocument();
     expect(screen.getByText(/avg\. per expense/i)).toBeInTheDocument();
   });
+
+  it('falls back seamlessly on static hosting (404 /api) with per-user isolated accounts', async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      json: async () => {
+        throw new Error('Not JSON');
+      },
+    }));
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+
+    // Register User 1 (Srikanth Vatti)
+    await user.click(screen.getByRole('tab', { name: 'Create Account' }));
+    await user.type(screen.getByLabelText(/full name/i), 'Srikanth Vatti');
+    await user.type(screen.getByLabelText(/email address/i), 'srikanthv@jntu.com');
+    await user.type(screen.getByLabelText(/^password/i), 'Pass12345');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+
+    expect(await screen.findByText('No expenses recorded yet')).toBeInTheDocument();
+    expect(screen.getByText('Srikanth Vatti')).toBeInTheDocument();
+
+    // Add an expense as User 1
+    await user.click(screen.getByRole('button', { name: /add first expense/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/amount \(inr ₹\)/i), '750');
+    await user.type(within(dialog).getByLabelText(/description/i), 'Hostel tiffin');
+    await user.click(within(dialog).getByRole('button', { name: /add expense/i }));
+    expect(await screen.findByText('Hostel tiffin')).toBeInTheDocument();
+
+    // Sign out and register User 2 -> isolated empty workspace
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Create Account' }));
+    await user.type(screen.getByLabelText(/full name/i), 'Second Student');
+    await user.type(screen.getByLabelText(/email address/i), 'student2@jntu.com');
+    await user.type(screen.getByLabelText(/^password/i), 'Pass12345');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+
+    expect(await screen.findByText('No expenses recorded yet')).toBeInTheDocument();
+    expect(screen.queryByText('Hostel tiffin')).not.toBeInTheDocument();
+
+    // Sign out and sign back in as User 1 -> sees own expense
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await user.type(screen.getByLabelText(/email address/i), 'srikanthv@jntu.com');
+    await user.type(screen.getByLabelText(/^password/i), 'Pass12345');
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    expect(await screen.findByText('Hostel tiffin')).toBeInTheDocument();
+  });
 });

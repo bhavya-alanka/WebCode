@@ -1,9 +1,34 @@
+import { localAuthStore } from './localAuthStore';
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
   }
+}
+
+class BackendUnavailableError extends Error {
+  constructor() {
+    super('Static hosting mode');
+    this.name = 'BackendUnavailableError';
+  }
+}
+
+let useLocalFallback = false;
+
+export function resetApiModeForTests() {
+  useLocalFallback = false;
+}
+
+function isStaticHostingResponse(response, data) {
+  if (response.status === 404 && !data?.error) {
+    return true;
+  }
+  if (response.ok && data === null) {
+    return true;
+  }
+  return false;
 }
 
 async function request(url, options = {}) {
@@ -31,15 +56,16 @@ async function request(url, options = {}) {
     data = null;
   }
 
+  if (isStaticHostingResponse(response, data)) {
+    throw new BackendUnavailableError();
+  }
+
   if (!response.ok) {
     let message = data?.error;
     if (!message) {
       if (response.status >= 500) {
         message =
           'Backend server is unreachable. Start both frontend and backend using "npm run dev" or "npm start".';
-      } else if (response.status === 404) {
-        message =
-          'Backend API endpoint not found. Ensure the Express server is running via "npm run dev" or "npm start".';
       } else {
         message = `Request failed with status ${response.status}.`;
       }
@@ -50,69 +76,135 @@ async function request(url, options = {}) {
   return data;
 }
 
-export async function getCurrentUser() {
-  const data = await request('/api/auth/me', { method: 'GET' });
-  return data.user;
+async function runWithFallback(remoteFn, localFn) {
+  if (useLocalFallback) {
+    try {
+      return await localFn();
+    } catch (err) {
+      throw new ApiError(err.message, err.status || 400);
+    }
+  }
+
+  try {
+    return await remoteFn();
+  } catch (err) {
+    if (err instanceof BackendUnavailableError) {
+      useLocalFallback = true;
+      try {
+        return await localFn();
+      } catch (localErr) {
+        throw new ApiError(localErr.message, localErr.status || 400);
+      }
+    }
+    throw err;
+  }
 }
 
-export async function registerUser({ name, email, password }) {
-  const data = await request('/api/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ name, email, password }),
-  });
-  return data.user;
+export function getCurrentUser() {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/auth/me', { method: 'GET' });
+      return data.user;
+    },
+    () => localAuthStore.getCurrentUser()
+  );
 }
 
-export async function loginUser({ email, password }) {
-  const data = await request('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  });
-  return data.user;
+export function registerUser(payload) {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return data.user;
+    },
+    () => localAuthStore.registerUser(payload)
+  );
 }
 
-export async function logoutUser() {
-  return request('/api/auth/logout', { method: 'POST' });
+export function loginUser(payload) {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return data.user;
+    },
+    () => localAuthStore.loginUser(payload)
+  );
 }
 
-export async function fetchExpenses() {
-  const data = await request('/api/expenses', { method: 'GET' });
-  return data.expenses || [];
+export function logoutUser() {
+  return runWithFallback(
+    () => request('/api/auth/logout', { method: 'POST' }),
+    () => localAuthStore.logoutUser()
+  );
 }
 
-export async function createExpense(payload) {
-  const data = await request('/api/expenses', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  return data.expense;
+export function fetchExpenses() {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/expenses', { method: 'GET' });
+      return data.expenses || [];
+    },
+    () => localAuthStore.fetchExpenses()
+  );
 }
 
-export async function updateExpense(id, payload) {
-  const data = await request(`/api/expenses/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
-  return data.expense;
+export function createExpense(payload) {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/expenses', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return data.expense;
+    },
+    () => localAuthStore.createExpense(payload)
+  );
 }
 
-export async function deleteExpense(id) {
-  return request(`/api/expenses/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
+export function updateExpense(id, payload) {
+  return runWithFallback(
+    async () => {
+      const data = await request(`/api/expenses/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      return data.expense;
+    },
+    () => localAuthStore.updateExpense(id, payload)
+  );
 }
 
-export async function loadSampleExpensesApi() {
-  const data = await request('/api/expenses/sample', {
-    method: 'POST',
-  });
-  return data.expenses || [];
+export function deleteExpense(id) {
+  return runWithFallback(
+    () => request(`/api/expenses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    () => localAuthStore.deleteExpense(id)
+  );
 }
 
-export async function updateMonthlyBudgetApi(monthlyBudget) {
-  const data = await request('/api/budget', {
-    method: 'PUT',
-    body: JSON.stringify({ monthlyBudget }),
-  });
-  return data.monthlyBudget;
+export function loadSampleExpensesApi() {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/expenses/sample', { method: 'POST' });
+      return data.expenses || [];
+    },
+    () => localAuthStore.loadSampleExpensesApi()
+  );
+}
+
+export function updateMonthlyBudgetApi(monthlyBudget) {
+  return runWithFallback(
+    async () => {
+      const data = await request('/api/budget', {
+        method: 'PUT',
+        body: JSON.stringify({ monthlyBudget }),
+      });
+      return data.monthlyBudget;
+    },
+    () => localAuthStore.updateMonthlyBudgetApi(monthlyBudget)
+  );
 }

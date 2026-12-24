@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { resetApiModeForTests } from '../utils/api';
 
 vi.mock('react-chartjs-2', () => ({
   Doughnut: ({ data }) =>
@@ -19,6 +20,7 @@ vi.mock('react-chartjs-2', () => ({
 }));
 
 beforeEach(() => {
+  resetApiModeForTests();
   if (typeof window !== 'undefined' && window.localStorage) {
     window.localStorage.clear();
   }
