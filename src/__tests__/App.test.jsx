@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { getCurrentMonthKey, getTodayDateString } from '../utils/formatters';
@@ -220,9 +220,9 @@ describe('Student Expense Tracker Multi-User App', () => {
     await user.click(within(dialog).getByRole('button', { name: /add expense/i }));
 
     expect(await screen.findByText('Expense added successfully.')).toBeInTheDocument();
-    expect(within(getSummaryCard('Monthly Spending')).getByText('₹1,500')).toBeInTheDocument();
-    expect(within(getSummaryCard('Transactions')).getByText('1')).toBeInTheDocument();
-    expect(within(getSummaryCard('Remaining Budget')).getByText('₹10,500')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Monthly Spending')).findByText('₹1,500')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Transactions')).findByText('1')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Remaining Budget')).findByText('₹10,500')).toBeInTheDocument();
 
     const doughnut = screen.getByTestId('doughnut-chart');
     expect(JSON.parse(doughnut.getAttribute('data-labels'))).toEqual(['Education']);
@@ -239,7 +239,7 @@ describe('Student Expense Tracker Multi-User App', () => {
     await user.click(within(dialog).getByRole('button', { name: /save changes/i }));
 
     expect(await screen.findByText('Expense updated successfully.')).toBeInTheDocument();
-    expect(within(getSummaryCard('Monthly Spending')).getByText('₹2,000')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Monthly Spending')).findByText('₹2,000')).toBeInTheDocument();
     expect(
       JSON.parse(screen.getByTestId('doughnut-chart').getAttribute('data-labels'))
     ).toEqual(['Hostel']);
@@ -248,6 +248,7 @@ describe('Student Expense Tracker Multi-User App', () => {
     await user.click(screen.getByRole('button', { name: 'Delete expense Algorithms textbook' }));
     dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('Algorithms textbook')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete expense Algorithms textbook' }));
@@ -292,21 +293,21 @@ describe('Student Expense Tracker Multi-User App', () => {
     ]);
 
     await user.selectOptions(screen.getByLabelText('Filter by category'), 'Education');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(screen.getByText('Python lab book')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /reset filters/i }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
 
     await user.type(screen.getByLabelText('Search transactions'), 'mess');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(screen.getByText('Campus mess coupon')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Search transactions'));
     fireEvent.change(screen.getByLabelText('Filter by exact date'), {
       target: { value: `${month}-03` },
     });
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(screen.getByText('Metro smart card')).toBeInTheDocument();
   });
 
@@ -342,8 +343,8 @@ describe('Student Expense Tracker Multi-User App', () => {
     await user.click(within(dialog).getByRole('button', { name: /save budget/i }));
 
     expect(await screen.findByText('Monthly budget updated.')).toBeInTheDocument();
-    expect(within(getSummaryCard('Monthly Budget')).getByText('₹5,000')).toBeInTheDocument();
-    expect(within(getSummaryCard('Remaining Budget')).getByText('-₹1,500')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Monthly Budget')).findByText('₹5,000')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Remaining Budget')).findByText('-₹1,500')).toBeInTheDocument();
     expect(within(getSummaryCard('Remaining Budget')).getByText('Over by ₹1,500')).toBeInTheDocument();
 
     // Unmount and remount to verify server-backed session restoration
@@ -351,8 +352,8 @@ describe('Student Expense Tracker Multi-User App', () => {
     render(<App />);
 
     expect(await screen.findByText('Hostel monthly rent')).toBeInTheDocument();
-    expect(within(getSummaryCard('Monthly Budget')).getByText('₹5,000')).toBeInTheDocument();
-    expect(within(getSummaryCard('Monthly Spending')).getByText('₹6,500')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Monthly Budget')).findByText('₹5,000')).toBeInTheDocument();
+    expect(await within(getSummaryCard('Monthly Spending')).findByText('₹6,500')).toBeInTheDocument();
   });
 
   it('loads sample data and switches between Dashboard, Transactions, and Analytics tabs', async () => {
@@ -379,7 +380,7 @@ describe('Student Expense Tracker Multi-User App', () => {
     expect(screen.getByText(/avg\. per expense/i)).toBeInTheDocument();
   });
 
-  it('falls back seamlessly on static hosting (404 /api) with per-user isolated accounts', async () => {
+  it('falls back seamlessly on static hosting (404 /api) with per-user isolated accounts', { timeout: 10000 }, async () => {
     globalThis.fetch = vi.fn(async () => ({
       ok: false,
       status: 404,

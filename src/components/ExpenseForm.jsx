@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { PlusCircle, Save, X } from 'lucide-react';
 import { CATEGORY_NAMES } from '../constants/categories';
 import { getTodayDateString } from '../utils/formatters';
+import {
+  BUTTON_PRESS_PROPS,
+  modalBackdropVariants,
+  modalPanelVariants,
+  validationErrorVariants,
+} from '../utils/motion';
 
 function getInitialFormState(initialExpense) {
   if (initialExpense) {
@@ -48,8 +55,6 @@ export default function ExpenseForm({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isModal, isOpen, onCancel]);
-
-  if (isModal && !isOpen) return null;
 
   const validate = () => {
     const nextErrors = {};
@@ -135,11 +140,21 @@ export default function ExpenseForm({
                 : 'border-slate-200 focus:border-[#0F4C81] focus:ring-blue-100'
             }`}
           />
-          {errors.date && (
-            <p id="expense-date-error" role="alert" className="mt-1 text-xs font-medium text-rose-600">
-              {errors.date}
-            </p>
-          )}
+          <AnimatePresence>
+            {errors.date && (
+              <motion.p
+                id="expense-date-error"
+                variants={validationErrorVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                role="alert"
+                className="mt-1 text-xs font-medium text-rose-600"
+              >
+                {errors.date}
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
 
         <div>
@@ -173,15 +188,21 @@ export default function ExpenseForm({
               }`}
             />
           </div>
-          {errors.amount && (
-            <p
-              id="expense-amount-error"
-              role="alert"
-              className="mt-1 text-xs font-medium text-rose-600"
-            >
-              {errors.amount}
-            </p>
-          )}
+          <AnimatePresence>
+            {errors.amount && (
+              <motion.p
+                id="expense-amount-error"
+                variants={validationErrorVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                role="alert"
+                className="mt-1 text-xs font-medium text-rose-600"
+              >
+                {errors.amount}
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -207,15 +228,21 @@ export default function ExpenseForm({
             </option>
           ))}
         </select>
-        {errors.category && (
-          <p
-            id="expense-category-error"
-            role="alert"
-            className="mt-1 text-xs font-medium text-rose-600"
-          >
-            {errors.category}
-          </p>
-        )}
+        <AnimatePresence>
+          {errors.category && (
+            <motion.p
+              id="expense-category-error"
+              variants={validationErrorVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-600"
+            >
+              {errors.category}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
 
       <div>
@@ -240,29 +267,37 @@ export default function ExpenseForm({
               : 'border-slate-200 focus:border-[#0F4C81] focus:ring-blue-100'
           }`}
         />
-        {errors.description && (
-          <p
-            id="expense-description-error"
-            role="alert"
-            className="mt-1 text-xs font-medium text-rose-600"
-          >
-            {errors.description}
-          </p>
-        )}
+        <AnimatePresence>
+          {errors.description && (
+            <motion.p
+              id="expense-description-error"
+              variants={validationErrorVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              role="alert"
+              className="mt-1 text-xs font-medium text-rose-600"
+            >
+              {errors.description}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
         {onCancel && (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.98 }}
             onClick={onCancel}
             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
             Cancel
-          </button>
+          </motion.button>
         )}
-        <button
+        <motion.button
           type="submit"
+          {...BUTTON_PRESS_PROPS}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#132F54] focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
         >
           {isEditing ? (
@@ -276,7 +311,7 @@ export default function ExpenseForm({
               Add Expense
             </>
           )}
-        </button>
+        </motion.button>
       </div>
     </form>
   );
@@ -298,40 +333,55 @@ export default function ExpenseForm({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="expense-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && onCancel) onCancel();
-      }}
-    >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h3 id="expense-modal-title" className="text-lg font-bold text-slate-900">
-              {isEditing ? 'Edit Expense' : 'Add New Expense'}
-            </h3>
-            <p className="mt-0.5 text-sm text-slate-500">
-              {isEditing
-                ? 'Update the transaction details below.'
-                : 'Log a new student expense to update your budget and charts.'}
-            </p>
-          </div>
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              aria-label="Close expense form"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        {formContent}
-      </div>
-    </div>
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          variants={modalBackdropVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="expense-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && onCancel) onCancel();
+          }}
+        >
+          <motion.div
+            variants={modalPanelVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h3 id="expense-modal-title" className="text-lg font-bold text-slate-900">
+                  {isEditing ? 'Edit Expense' : 'Add New Expense'}
+                </h3>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {isEditing
+                    ? 'Update the transaction details below.'
+                    : 'Log a new student expense to update your budget and charts.'}
+                </p>
+              </div>
+              {onCancel && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={onCancel}
+                  aria-label="Close expense form"
+                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </motion.button>
+              )}
+            </div>
+            {formContent}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

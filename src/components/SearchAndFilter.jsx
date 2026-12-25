@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Search, SlidersHorizontal, ArrowUpDown, RotateCcw, Calendar } from 'lucide-react';
 import { CATEGORY_NAMES } from '../constants/categories';
+import { EASE_FINTECH } from '../utils/motion';
 
 export default function SearchAndFilter({
   searchQuery,
@@ -55,7 +57,7 @@ export default function SearchAndFilter({
             id="filter-category"
             value={selectedCategory}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-700 transition focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
           >
             <option value="All">All Categories</option>
             {CATEGORY_NAMES.map((cat) => (
@@ -81,7 +83,7 @@ export default function SearchAndFilter({
             value={selectedDate}
             onChange={(e) => onDateChange(e.target.value)}
             aria-label="Filter by exact date"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-2.5 text-sm text-slate-700 transition focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 lg:pl-3"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-2.5 text-sm text-slate-700 transition hover:border-slate-300 focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 lg:pl-3"
           />
         </div>
 
@@ -98,7 +100,7 @@ export default function SearchAndFilter({
             id="sort-order"
             value={sortOrder}
             onChange={(e) => onSortChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-3 text-sm font-medium text-slate-700 transition focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -113,16 +115,23 @@ export default function SearchAndFilter({
           {selectedDate ? ` on ${selectedDate}` : ''}
         </span>
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-[#0F4C81] transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset Filters
-          </button>
-        )}
+        <AnimatePresence>
+          {hasActiveFilters && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.16, ease: EASE_FINTECH }}
+              onClick={onResetFilters}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-[#0F4C81] transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Filters
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

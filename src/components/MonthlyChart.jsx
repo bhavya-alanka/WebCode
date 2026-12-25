@@ -8,12 +8,16 @@ import {
   Legend,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import { motion, useReducedMotion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
 import { formatINR, formatMonthLabel, getLastNMonths } from '../utils/formatters';
+import { EASE_FINTECH, cardEntranceVariants } from '../utils/motion';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 export default function MonthlyChart({ expenses, selectedMonth, monthlyBudget }) {
+  const shouldReduceMotion = useReducedMotion();
+
   const monthlySeries = useMemo(() => {
     const monthKeys = getLastNMonths(6, selectedMonth);
     const totalsByMonth = Object.fromEntries(monthKeys.map((key) => [key, 0]));
@@ -62,6 +66,12 @@ export default function MonthlyChart({ expenses, selectedMonth, monthlyBudget })
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: shouldReduceMotion
+        ? false
+        : {
+            duration: 500,
+            easing: 'easeOutQuart',
+          },
       plugins: {
         legend: {
           display: false,
@@ -116,12 +126,15 @@ export default function MonthlyChart({ expenses, selectedMonth, monthlyBudget })
         },
       },
     }),
-    [monthlyBudget]
+    [monthlyBudget, shouldReduceMotion]
   );
 
   return (
-    <section
+    <motion.section
       aria-label="Monthly Spending Trends"
+      variants={cardEntranceVariants}
+      initial="initial"
+      animate="animate"
       className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +157,13 @@ export default function MonthlyChart({ expenses, selectedMonth, monthlyBudget })
       </div>
 
       {!monthlySeries.hasAnyData ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+        <motion.div
+          key="monthly-empty"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: EASE_FINTECH }}
+          className="flex flex-1 flex-col items-center justify-center py-12 text-center"
+        >
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
             <BarChart3 className="h-6 w-6" aria-hidden="true" />
           </div>
@@ -152,12 +171,18 @@ export default function MonthlyChart({ expenses, selectedMonth, monthlyBudget })
           <p className="mt-1 max-w-xs text-xs text-slate-500">
             Once you record expenses, your 6-month spending comparison will appear here.
           </p>
-        </div>
+        </motion.div>
       ) : (
-        <div className="mt-5 h-64 w-full">
+        <motion.div
+          key="monthly-bar"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.24, ease: EASE_FINTECH }}
+          className="mt-5 h-64 w-full"
+        >
           <Bar data={chartData} options={chartOptions} />
-        </div>
+        </motion.div>
       )}
-    </section>
+    </motion.section>
   );
 }

@@ -1,11 +1,19 @@
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { PlusCircle, Sparkles, TrendingUp, Award, Calculator } from 'lucide-react';
 import SummaryCards from './SummaryCards';
 import CategoryChart from './CategoryChart';
 import MonthlyChart from './MonthlyChart';
 import SearchAndFilter from './SearchAndFilter';
 import ExpenseList from './ExpenseList';
+import AnimatedNumber from './AnimatedNumber';
 import { formatINR, formatMonthLabel } from '../utils/formatters';
+import {
+  BUTTON_PRESS_PROPS,
+  CARD_HOVER_PROPS,
+  cardEntranceVariants,
+  staggerContainerVariants,
+} from '../utils/motion';
 
 export default function Dashboard({
   activeTab,
@@ -56,7 +64,8 @@ export default function Dashboard({
     return { topCategory, topAmount, avgTransaction };
   }, [monthlyExpenses, monthlyTotal]);
 
-  const showRecentLimit = activeTab === 'dashboard' &&
+  const showRecentLimit =
+    activeTab === 'dashboard' &&
     searchQuery.trim() === '' &&
     selectedCategory === 'All' &&
     selectedDate === '' &&
@@ -69,7 +78,12 @@ export default function Dashboard({
   if (activeTab === 'transactions') {
     return (
       <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
+        <motion.section
+          variants={cardEntranceVariants}
+          initial="initial"
+          animate="animate"
+          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6"
+        >
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">All Transactions</h2>
@@ -81,17 +95,20 @@ export default function Dashboard({
               {filteredExpenses.length > 0 && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
                   <span className="text-slate-500">Filtered Total: </span>
-                  <strong className="font-bold text-slate-900">{formatINR(filteredTotal)}</strong>
+                  <strong className="font-bold text-slate-900">
+                    <AnimatedNumber value={filteredTotal} formatter={formatINR} />
+                  </strong>
                 </div>
               )}
-              <button
+              <motion.button
                 type="button"
+                {...BUTTON_PRESS_PROPS}
                 onClick={onOpenAddModal}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#132F54] focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
                 <PlusCircle className="h-4 w-4" aria-hidden="true" />
                 Add Expense
-              </button>
+              </motion.button>
             </div>
           </div>
 
@@ -120,7 +137,7 @@ export default function Dashboard({
               onResetFilters={onResetFilters}
             />
           </div>
-        </section>
+        </motion.section>
       </div>
     );
   }
@@ -137,8 +154,17 @@ export default function Dashboard({
           onEditBudget={onOpenBudgetModal}
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="initial"
+          animate="animate"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        >
+          <motion.div
+            variants={cardEntranceVariants}
+            {...CARD_HOVER_PROPS}
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-shadow hover:shadow-md"
+          >
             <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <Award className="h-4 w-4 text-[#0F4C81]" aria-hidden="true" />
               Top Category ({formatMonthLabel(selectedMonth)})
@@ -149,22 +175,30 @@ export default function Dashboard({
             <p className="mt-1 text-xs text-slate-500">
               {insights.topAmount > 0 ? formatINR(insights.topAmount) : 'No expenses this month'}
             </p>
-          </div>
+          </motion.div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <motion.div
+            variants={cardEntranceVariants}
+            {...CARD_HOVER_PROPS}
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-shadow hover:shadow-md"
+          >
             <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <Calculator className="h-4 w-4 text-teal-600" aria-hidden="true" />
               Avg. Per Expense
             </div>
             <p className="mt-2 font-display text-xl font-bold text-slate-900">
-              {formatINR(insights.avgTransaction)}
+              <AnimatedNumber value={insights.avgTransaction} formatter={formatINR} />
             </p>
             <p className="mt-1 text-xs text-slate-500">
               Across {monthlyExpenses.length} transaction{monthlyExpenses.length === 1 ? '' : 's'}
             </p>
-          </div>
+          </motion.div>
 
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <motion.div
+            variants={cardEntranceVariants}
+            {...CARD_HOVER_PROPS}
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-shadow hover:shadow-md"
+          >
             <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <TrendingUp className="h-4 w-4 text-indigo-600" aria-hidden="true" />
               Budget Status
@@ -177,8 +211,8 @@ export default function Dashboard({
                 ? `${Math.round((monthlyTotal / monthlyBudget) * 100)}% of ${formatINR(monthlyBudget)} spent`
                 : 'Set a monthly budget'}
             </p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <CategoryChart expenses={monthlyExpenses} selectedMonth={selectedMonth} />
@@ -215,8 +249,11 @@ export default function Dashboard({
       </div>
 
       {/* Recent Transactions & Management */}
-      <section
+      <motion.section
         aria-label="Recent Transactions and Expense Management"
+        variants={cardEntranceVariants}
+        initial="initial"
+        animate="animate"
         className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -231,23 +268,25 @@ export default function Dashboard({
 
           <div className="flex flex-wrap items-center gap-2.5">
             {expenses.length === 0 && (
-              <button
+              <motion.button
                 type="button"
+                {...BUTTON_PRESS_PROPS}
                 onClick={onLoadSampleData}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#0F4C81]" aria-hidden="true" />
                 Load Sample Data
-              </button>
+              </motion.button>
             )}
-            <button
+            <motion.button
               type="button"
+              {...BUTTON_PRESS_PROPS}
               onClick={onOpenAddModal}
               className="inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#132F54] focus:outline-none focus:ring-2 focus:ring-blue-600"
             >
               <PlusCircle className="h-4 w-4" aria-hidden="true" />
               Add Expense
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -279,16 +318,18 @@ export default function Dashboard({
 
         {showRecentLimit && filteredExpenses.length > 6 && (
           <div className="mt-4 flex justify-center border-t border-slate-100 pt-4">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.98 }}
               onClick={onViewAllTransactions}
               className="rounded-xl px-4 py-2 text-xs font-semibold text-[#0F4C81] transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
             >
               View all {filteredExpenses.length} transactions →
-            </button>
+            </motion.button>
           </div>
         )}
-      </section>
+      </motion.section>
     </div>
   );
 }

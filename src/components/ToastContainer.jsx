@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { toastVariants } from '../utils/motion';
 
 const TOAST_STYLES = {
   success: {
@@ -19,39 +21,45 @@ const TOAST_STYLES = {
 };
 
 export default function ToastContainer({ toasts, onDismiss }) {
-  if (!toasts.length) return null;
-
   return (
     <div
       className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
       aria-live="polite"
       aria-atomic="true"
     >
-      {toasts.map((toast) => {
-        const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
-        const Icon = style.icon;
+      <AnimatePresence mode="popLayout">
+        {toasts.map((toast) => {
+          const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
+          const Icon = style.icon;
 
-        return (
-          <div
-            key={toast.id}
-            role="status"
-            className={`animate-toast-in flex items-start gap-3 rounded-xl border px-4 py-3 ${style.container}`}
-          >
-            <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${style.iconClass}`} aria-hidden="true" />
-            <p className="flex-1 text-sm font-medium leading-snug text-slate-800">
-              {toast.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => onDismiss(toast.id)}
-              aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          return (
+            <motion.div
+              key={toast.id}
+              layout
+              variants={toastVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              role="status"
+              className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${style.container}`}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        );
-      })}
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${style.iconClass}`} aria-hidden="true" />
+              <p className="flex-1 text-sm font-medium leading-snug text-slate-800">
+                {toast.message}
+              </p>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => onDismiss(toast.id)}
+                aria-label="Dismiss notification"
+                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </motion.button>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
     </div>
   );
 }
